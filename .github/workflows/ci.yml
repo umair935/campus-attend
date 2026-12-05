@@ -83,6 +83,10 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create . --platforms=web --project-name campus_attend
+      - name: Set page title and description
+        run: |
+          sed -i 's|<title>.*</title>|<title>CampusAttend</title>|; s|A new Flutter project.|QR code class attendance demo with rotating codes.|' web/index.html
+          sed -i 's|"name": "campus_attend"|"name": "CampusAttend"|; s|"short_name": "campus_attend"|"short_name": "CampusAttend"|; s|A new Flutter project.|QR code class attendance demo with rotating codes.|' web/manifest.json
       - run: flutter build web --release --base-href /campus-attend/ --dart-define=DEMO=true
       - uses: peaceiris/actions-gh-pages@v4
         with:

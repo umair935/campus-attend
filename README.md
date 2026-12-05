@@ -2,6 +2,8 @@
 
 Class attendance by QR code, built with Flutter and Firebase. The teacher shows a code that changes every 15 seconds; students scan it in the app; a Cloud Function checks the code and records attendance. A photo of the code forwarded to a friend outside the room stops working almost at once.
 
+**Live demo:** [umair935.github.io/campus-attend/](https://umair935.github.io/campus-attend/) (runs in demo mode: sign in as `teacher@demo.app` or `ali@demo.app`, password `demo1234`)
+
 [![CI](https://github.com/umair935/campus-attend/actions/workflows/ci.yml/badge.svg)](https://github.com/umair935/campus-attend/actions/workflows/ci.yml)
 ![Flutter](https://img.shields.io/badge/Flutter-02569B?style=flat&logo=flutter&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-Auth%20%7C%20Firestore%20%7C%20Functions-FFCA28?style=flat&logo=firebase&logoColor=black)
