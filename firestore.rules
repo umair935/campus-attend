@@ -1,0 +1,54 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function uid() { return request.auth.uid; }
+    function role() { return get(/databases/$(database)/documents/users/$(uid())).data.role; }
+    function classData(classId) { return get(/databases/$(database)/documents/classes/$(classId)).data; }
+    function isTeacherOf(classId) { return signedIn() && classData(classId).teacherId == uid(); }
+    function isStudentOf(classId) { return signedIn() && uid() in classData(classId).studentIds; }
+
+    match /users/{userId} {
+      allow read: if signedIn() && uid() == userId;
+      allow create: if signedIn() && uid() == userId
+        && request.resource.data.role in ['student', 'teacher']
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'createdAt']);
+      // the role cannot be changed after sign-up
+      allow update: if signedIn() && uid() == userId
+        && request.resource.data.role == resource.data.role;
+    }
+
+    match /classes/{classId} {
+      allow read: if signedIn() && (resource.data.teacherId == uid() || uid() in resource.data.studentIds);
+      allow create: if signedIn() && role() == 'teacher'
+        && request.resource.data.teacherId == uid()
+        && request.resource.data.studentIds.size() == 0;
+      // teachers may rename; enrolment changes go through the joinClass function
+      allow update: if isTeacherOf(classId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'courseCode']);
+      allow delete: if isTeacherOf(classId);
+
+      match /sessions/{sessionId} {
+        allow read: if isTeacherOf(classId) || isStudentOf(classId);
+        allow create: if isTeacherOf(classId)
+          && request.resource.data.attendeeCount == 0
+          && request.resource.data.open == true;
+        allow update: if isTeacherOf(classId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['open']);
+
+        match /attendance/{studentId} {
+          allow read: if isTeacherOf(classId) || (isStudentOf(classId) && studentId == uid());
+          allow write: if false; // only the checkIn function writes attendance
+        }
+      }
+    }
+
+    match /sessionSecrets/{sessionId} {
+      allow read: if signedIn() && resource.data.teacherId == uid();
+      allow create: if signedIn() && request.resource.data.teacherId == uid()
+        && isTeacherOf(request.resource.data.classId);
+      allow update, delete: if false;
+    }
+  }
+}
