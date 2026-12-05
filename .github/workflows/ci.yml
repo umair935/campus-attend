@@ -64,3 +64,25 @@ jobs:
         run: npm test
       - name: Firestore security rules tests on the emulator
         run: npx --yes firebase-tools@latest emulators:exec --only firestore --project campus-attend-test "npm run test:rules"
+
+  pages:
+    name: Publish web demo
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter create . --platforms=web --project-name campus_attend
+      - run: flutter build web --release --base-href /campus-attend/ --dart-define=DEMO=true
+      - uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: build/web
+          force_orphan: true
+          commit_message: Publish web demo
