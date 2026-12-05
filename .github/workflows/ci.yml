@@ -33,6 +33,10 @@ jobs:
           cache: true
       - name: Generate platform folders if missing
         run: flutter create . --platforms=android,web --project-name campus_attend --org com.umair935
+      - name: Skip release lint
+        # Android lint crashes while analysing the firebase_core plugin
+        # (NoSuchMethodError in JavaDocParser), so release builds skip it.
+        run: printf '\nandroid {\n    lint {\n        checkReleaseBuilds = false\n    }\n}\n' >> android/app/build.gradle.kts
       - name: Web build in demo mode
         run: flutter build web --release --dart-define=DEMO=true
       - run: flutter build apk --release --dart-define=DEMO=true
